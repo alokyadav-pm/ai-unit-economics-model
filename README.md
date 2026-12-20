@@ -4,6 +4,8 @@
 
 A transparent **AI SaaS P&L simulator** proving why traditional flat-rate seat pricing breaks under P95 power-user inference loads—and how **80/20 model cascading + hybrid capacity pricing** protects gross margins.
 
+**Live Interactive Simulator (GitHub Pages):** <a href="https://alokyadav-pm.github.io/ai-unit-economics-model/"><b>Launch AI Unit Economics &amp; 80/20 Cascading App</b></a>
+
 ## 1. Problem & Target User
 Classic SaaS runs at 80–90% gross margins with near-zero marginal cost. AI-native products carry per-query inference COGS that can push P95 power users deeply negative if priced purely per seat.
 

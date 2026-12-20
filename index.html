@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Unit Economics & 80/20 Cascading Simulator | Alok Kumar Yadav</title>
+<style>
+  :root {
+    --bg: #0d1117; --panel: #161b22; --border: #30363d; --text: #e6edf3;
+    --muted: #8b949e; --green: #3fb950; --cyan: #58a6ff; --amber: #d29922; --red: #f85149;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 60px; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 24px; }
+  h1 { margin: 0; font-size: 1.65rem; letter-spacing: -0.02em; }
+  .sub { color: var(--muted); font-size: 0.92rem; margin-top: 4px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; border: 1px solid rgba(63,185,80,0.4); background: rgba(63,185,80,0.12); color: var(--green); }
+  .pill.warn { border-color: rgba(248,81,73,0.45); background: rgba(248,81,73,0.12); color: var(--red); }
+  .grid { display: grid; grid-template-columns: 360px 1fr; gap: 22px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .card h2 { margin: 0 0 14px; font-size: 1.05rem; color: #fff; }
+  .ctrl { margin-bottom: 16px; }
+  .ctrl label { display: flex; justify-content: space-between; font-size: 0.86rem; color: var(--muted); margin-bottom: 6px; }
+  .ctrl label span { color: var(--cyan); font-weight: 600; font-variant-numeric: tabular-nums; }
+  input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+  select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 0.9rem; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .kpi { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .kpi .lbl { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi .val { font-size: 1.45rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .kpi .delta { font-size: 0.8rem; margin-top: 2px; color: var(--muted); }
+  .green { color: var(--green); } .red { color: var(--red); } .cyan { color: var(--cyan); } .amber { color: var(--amber); }
+  .bars { margin-top: 12px; display: flex; flex-direction: column; gap: 14px; }
+  .bar-row { display: grid; grid-template-columns: 165px 1fr 78px; align-items: center; gap: 12px; font-size: 0.86rem; }
+  .track { height: 22px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .fill { height: 100%; border-radius: 5px; transition: width 0.2s ease; }
+  table { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 0.86rem; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+  th { color: var(--muted); font-weight: 600; }
+  footer { margin-top: 28px; color: var(--muted); font-size: 0.8rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  a { color: var(--cyan); text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>AI Unit Economics &amp; 80/20 Model-Cascading Simulator</h1>
+      <div class="sub">Interactive P50 / P95 token COGS, prompt caching &amp; hybrid pricing gross-margin model (100% synthetic)</div>
+    </div>
+    <div id="gateBadge" class="pill">● P95 Margin Gate: PASSING (&ge; 65%)</div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Workload &amp; Routing Levers</h2>
+      <div class="ctrl">
+        <label>Monthly Tasks <span id="vTasks">250,000</span></label>
+        <input id="tasks" type="range" min="10000" max="1000000" step="10000" value="250000" />
+      </div>
+      <div class="ctrl">
+        <label>P50 Input Tokens / Task <span id="vInTok">3,200</span></label>
+        <input id="inTok" type="range" min="500" max="12000" step="100" value="3200" />
+      </div>
+      <div class="ctrl">
+        <label>P50 Output Tokens / Task <span id="vOutTok">900</span></label>
+        <input id="outTok" type="range" min="200" max="4000" step="50" value="900" />
+      </div>
+      <div class="ctrl">
+        <label>P95 Tail Load Multiplier <span id="vP95">2.6x</span></label>
+        <input id="p95" type="range" min="1.2" max="5.0" step="0.1" value="2.6" />
+      </div>
+      <div class="ctrl">
+        <label>Fast-Model Cascade Share <span id="vFast">80%</span></label>
+        <input id="fastShare" type="range" min="0" max="95" step="5" value="80" />
+      </div>
+      <div class="ctrl">
+        <label>Prompt Cache Hit Rate <span id="vCache">45%</span></label>
+        <input id="cacheHit" type="range" min="0" max="90" step="5" value="45" />
+      </div>
+      <div class="ctrl">
+        <label>Pricing Strategy</label>
+        <select id="pricing">
+          <option value="hybrid" selected>Hybrid ($19/seat + $0.025/task)</option>
+          <option value="seat">Seat-Only ($29/seat, 500 tasks/seat)</option>
+          <option value="outcome">Outcome-Based ($0.075/resolved task, 82% res.)</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Live P50 vs. P95 Unit Economics</h2>
+      <div class="kpis">
+        <div class="kpi">
+          <div class="lbl">Frontier-Only / Task</div>
+          <div class="val amber" id="kFrontier">$0.0000</div>
+          <div class="delta">100% Frontier model</div>
+        </div>
+        <div class="kpi">
+          <div class="lbl">Cascaded Cost / Task</div>
+          <div class="val cyan" id="kCascade">$0.0000</div>
+          <div class="delta" id="kSavings">0% cost reduction</div>
+        </div>
+        <div class="kpi">
+          <div class="lbl">P50 Gross Margin</div>
+          <div class="val green" id="kM50">0.0%</div>
+          <div class="delta">Typical traffic</div>
+        </div>
+        <div class="kpi">
+          <div class="lbl">P95 Tail Gross Margin</div>
+          <div class="val green" id="kM95">0.0%</div>
+          <div class="delta">Heavy-user tail load</div>
+        </div>
+      </div>
+
+      <h2>Gross Margin Comparison (at P95 Tail Load)</h2>
+      <div class="bars">
+        <div class="bar-row">
+          <div>Frontier-Only (P95)</div>
+          <div class="track"><div id="bFront" class="fill" style="background:#d29922;width:40%"></div></div>
+          <div id="tFront">0%</div>
+        </div>
+        <div class="bar-row">
+          <div>Cascaded + Cache (P95)</div>
+          <div class="track"><div id="bCasc" class="fill" style="background:#3fb950;width:70%"></div></div>
+          <div id="tCasc">0%</div>
+        </div>
+        <div class="bar-row">
+          <div>SaaS Target Floor</div>
+          <div class="track"><div class="fill" style="background:#58a6ff;width:65%"></div></div>
+          <div>65.0%</div>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr><th>Scenario</th><th>Cost / Task (P50)</th><th>Cost / Task (P95)</th><th>Monthly COGS (P50)</th><th>Monthly Net Margin (P50)</th></tr>
+        </thead>
+        <tbody id="tblBody"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <footer>
+    <div>Built by <a href="https://github.com/alokyadav-pm">Alok Kumar Yadav</a> · <a href="https://github.com/alokyadav-pm/ai-unit-economics-model">View Source &amp; CI Gate on GitHub</a></div>
+    <div>100% synthetic pricing assumptions ($5/$15 Frontier per 1M tokens · $0.40/$1.60 Fast per 1M tokens)</div>
+  </footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const FRONT_IN = 5.0 / 1e6, FRONT_OUT = 15.0 / 1e6;
+const FAST_IN = 0.40 / 1e6, FAST_OUT = 1.60 / 1e6;
+const INFRA_PER_TASK = 0.0012;
+
+function calc() {
+  const tasks = +$("tasks").value;
+  const inTok = +$("inTok").value;
+  const outTok = +$("outTok").value;
+  const p95Mult = +$("p95").value;
+  const fastShare = +$("fastShare").value / 100;
+  const cacheHit = +$("cacheHit").value / 100;
+  const pricing = $("pricing").value;
+
+  $("vTasks").textContent = tasks.toLocaleString();
+  $("vInTok").textContent = inTok.toLocaleString();
+  $("vOutTok").textContent = outTok.toLocaleString();
+  $("vP95").textContent = p95Mult.toFixed(1) + "x";
+  $("vFast").textContent = Math.round(fastShare * 100) + "%";
+  $("vCache").textContent = Math.round(cacheHit * 100) + "%";
+
+  const effInFactor = (1 - cacheHit) + (cacheHit * 0.25); // 75% discount on cached input tokens
+  const frontP50 = (inTok * effInFactor * FRONT_IN) + (outTok * FRONT_OUT) + INFRA_PER_TASK;
+  const fastP50  = (inTok * effInFactor * FAST_IN)  + (outTok * FAST_OUT)  + INFRA_PER_TASK;
+  const cascP50  = (fastShare * fastP50) + ((1 - fastShare) * frontP50);
+
+  const frontP95 = (inTok * p95Mult * effInFactor * FRONT_IN) + (outTok * p95Mult * FRONT_OUT) + INFRA_PER_TASK;
+  const fastP95  = (inTok * p95Mult * effInFactor * FAST_IN)  + (outTok * p95Mult * FAST_OUT)  + INFRA_PER_TASK;
+  const cascP95  = (fastShare * fastP95) + ((1 - fastShare) * frontP95);
+
+  let revPerTask = 0;
+  if (pricing === "seat") revPerTask = 29 / 500;
+  else if (pricing === "hybrid") revPerTask = (19 / 500) + 0.025;
+  else revPerTask = 0.075 * 0.82;
+
+  const mFrontP95 = ((revPerTask - frontP95) / revPerTask) * 100;
+  const mCascP50  = ((revPerTask - cascP50) / revPerTask) * 100;
+  const mCascP95  = ((revPerTask - cascP95) / revPerTask) * 100;
+  const savings   = ((frontP50 - cascP50) / frontP50) * 100;
+
+  $("kFrontier").textContent = "$" + frontP50.toFixed(4);
+  $("kCascade").textContent  = "$" + cascP50.toFixed(4);
+  $("kSavings").textContent  = savings.toFixed(1) + "% cost reduction";
+  $("kM50").textContent      = mCascP50.toFixed(1) + "%";
+  $("kM95").textContent      = mCascP95.toFixed(1) + "%";
+  $("kM95").className        = "val " + (mCascP95 >= 65 ? "green" : "red");
+
+  const badge = $("gateBadge");
+  if (mCascP95 >= 65) {
+    badge.className = "pill";
+    badge.innerHTML = "● P95 Margin Gate: PASSING (&ge; 65%)";
+  } else {
+    badge.className = "pill warn";
+    badge.innerHTML = "● P95 Margin Gate: BLOCKED (&lt; 65%)";
+  }
+
+  $("bFront").style.width = Math.max(0, Math.min(100, mFrontP95)) + "%";
+  $("tFront").textContent = mFrontP95.toFixed(1) + "%";
+  $("bCasc").style.width  = Math.max(0, Math.min(100, mCascP95)) + "%";
+  $("bCasc").style.background = mCascP95 >= 65 ? "#3fb950" : "#f85149";
+  $("tCasc").textContent  = mCascP95.toFixed(1) + "%";
+
+  const rows = [
+    ["Frontier-Only", frontP50, frontP95],
+    ["Cascaded (" + Math.round(fastShare*100) + "/" + Math.round((1-fastShare)*100) + ")", cascP50, cascP95]
+  ];
+  $("tblBody").innerHTML = rows.map(([name, c50, c95]) => {
+    const cogs = c50 * tasks;
+    const net  = (revPerTask - c50) * tasks;
+    return `<tr><td><b>${name}</b></td><td>$${c50.toFixed(4)}</td><td>$${c95.toFixed(4)}</td><td>$${Math.round(cogs).toLocaleString()}</td><td>$${Math.round(net).toLocaleString()}</td></tr>`;
+  }).join("");
+}
+
+["tasks","inTok","outTok","p95","fastShare","cacheHit","pricing"].forEach(id => $(id).addEventListener("input", calc));
+calc();
+</script>
+</body>
+</html>
