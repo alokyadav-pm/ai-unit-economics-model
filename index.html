@@ -62,6 +62,7 @@
       <div class="ctrl"><label>Avg Retries on Failure <strong id="v-ret">1.0x</strong></label><input id="retries" type="range" min="0" max="4" step="0.5" value="1.0" oninput="calc()" /></div>
       <div class="ctrl"><label>Human Escalation Rate (%) <strong id="v-esc">3%</strong></label><input id="esc" type="range" min="0" max="30" step="1" value="3" oninput="calc()" /></div>
       <div class="ctrl"><label>Human Review Cost / Escalation ($) <strong id="v-hcost">$0.45</strong></label><input id="hcost" type="range" min="0.10" max="2.00" step="0.05" value="0.45" oninput="calc()" /></div>
+      <div class="ctrl"><label>Display Currency</label><select id="curr" onchange="calc()"><option value="USD">USD ($)</option><option value="EUR">EUR (€)</option><option value="INR">INR (₹)</option><option value="GBP">GBP (£)</option></select></div>
       <div class="ctrl"><label>Pricing Model</label>
         <select id="pricingMode" onchange="calc()">
           <option value="consumption">Consumption ($ / task)</option>
@@ -85,7 +86,8 @@
         <tbody id="scenBody"></tbody>
       </table>
 
-      <div class="callout" id="insight"></div><div style="margin-top:12px;"><button onclick="downloadReport()" style="background:#38bdf8;color:#04111c;border:none;padding:9px 14px;border-radius:7px;font-weight:700;cursor:pointer;">Download Executive Decision Report (.md)</button></div>
+      <div class="callout" id="insight"></div>
+      <div class="callout" id="formulaBox" style="background:#0b1117;border-color:#223042;margin-top:10px;font-family:ui-monospace,monospace;font-size:12px;"></div><div style="margin-top:12px;"><button onclick="downloadReport()" style="background:#38bdf8;color:#04111c;border:none;padding:9px 14px;border-radius:7px;font-weight:700;cursor:pointer;">Download Executive Decision Report (.md)</button></div>
     </div>
   </div>
 </div>
@@ -147,6 +149,12 @@ function calc() {
     return `<tr><td><strong>${name}</strong></td><td>${s}%</td><td>${e}%</td><td>$${x.costPerSuccess.toFixed(4)}</td><td>$${Math.round(x.profit).toLocaleString()}</td><td class="${cls}"><strong>${x.margin.toFixed(1)}%</strong></td></tr>`;
   }).join("");
 
+  
+  const fxMap = { USD: ["$", 1], EUR: ["€", 0.92], INR: ["₹", 84.0], GBP: ["£", 0.79] };
+  const [sym, fx] = fxMap[document.getElementById("curr").value];
+  const fixedPerTask = 1500 / tasks;
+  document.getElementById("k-cst").textContent = sym + (r.costPerSuccess * fx).toFixed(4);
+  document.getElementById("formulaBox").innerHTML = `<strong>Exact Margin Formula (Reproducible):</strong><br/>Revenue (${sym}${(r.rev*fx).toLocaleString(undefined,{maximumFractionDigits:0})}) − Variable COGS [${sym}${(r.infCost*fx).toFixed(4)} inference + ${sym}${(r.escCost*fx).toFixed(4)} human escalation = ${sym}${(r.varCost*fx).toFixed(4)}/task] − Fixed Infra (${sym}${(1500*fx).toLocaleString(undefined,{maximumFractionDigits:0})}/mo = ${sym}${(fixedPerTask*fx).toFixed(4)}/task) = Gross Profit ${sym}${(r.profit*fx).toLocaleString(undefined,{maximumFractionDigits:0})} → <strong>${r.margin.toFixed(1)}% Gross Margin</strong> (vs. ${(100*(1 - r.costPerSuccess/price)).toFixed(1)}% variable contribution before fixed infra).`;
   document.getElementById("insight").innerHTML = `<strong>Executive Insight:</strong> Raw inference is <strong>$${r.infCost.toFixed(4)}/task</strong>, while human escalations add <strong>$${r.escCost.toFixed(4)}/task (${escShare}% of variable COGS)</strong>. ${r.margin < 65 ? "Reducing escalation rate or cascading to a higher-accuracy model will lift gross margin faster than cutting token price." : "Unit economics clear the 65% SaaS gross-margin floor."}`;
 }
 function loadPreset(p) {
