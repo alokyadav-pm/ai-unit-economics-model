@@ -85,7 +85,7 @@
         <tbody id="scenBody"></tbody>
       </table>
 
-      <div class="callout" id="insight"></div>
+      <div class="callout" id="insight"></div><div style="margin-top:12px;"><button onclick="downloadReport()" style="background:#38bdf8;color:#04111c;border:none;padding:9px 14px;border-radius:7px;font-weight:700;cursor:pointer;">Download Executive Decision Report (.md)</button></div>
     </div>
   </div>
 </div>
@@ -155,6 +155,30 @@ function loadPreset(p) {
   if (p === "frontier") { callCost.value = 0.036; succ.value = 98; retries.value = 0.5; esc.value = 1; }
   calc();
 }
+
+function downloadReport() {
+  const tasks = +document.getElementById("tasks").value;
+  const price = +document.getElementById("price").value;
+  const callCost = +document.getElementById("callCost").value;
+  const succ = +document.getElementById("succ").value;
+  const retries = +document.getElementById("retries").value;
+  const esc = +document.getElementById("esc").value;
+  const hcost = +document.getElementById("hcost").value;
+  const mode = document.getElementById("pricingMode").value;
+  const r = runModel(tasks, price, callCost, succ, retries, esc, hcost, mode);
+  const md = `# AI Unit Economics — Executive Decision Report\n\n`
+    + `- **Recommended Pricing Model:** ${mode.toUpperCase()} ($${price.toFixed(2)}/task)\n`
+    + `- **Expected Quality-Adjusted Gross Margin:** ${r.margin.toFixed(1)}% (${r.margin >= 65 ? "APPROVED >= 65% floor" : "BLOCKED < 65% floor"})\n`
+    + `- **Cost per Successful Task:** $${r.costPerSuccess.toFixed(4)} (Inference: $${r.infCost.toFixed(4)} | Human Escalation: $${r.escCost.toFixed(4)})\n`
+    + `- **Break-Even Volume:** ${r.be ? r.be.toLocaleString() + " tasks/month" : "Unprofitable at current unit economics"}\n`
+    + `- **Key Assumptions:** ${tasks.toLocaleString()} monthly tasks, ${succ}% task success, ${retries.toFixed(1)}x retries on failure, ${esc}% human escalation @ $${hcost.toFixed(2)}/review.\n`
+    + `- **When Recommendation Flips:** If human escalation rises above ${Math.min(30, esc + 5)}% or task success drops below ${Math.max(50, succ - 8)}%, switch to a higher-accuracy cascaded model before cutting token prices.\n`;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([md], { type: "text/markdown" }));
+  a.download = "AI_Unit_Economics_Executive_Decision_Report.md";
+  a.click();
+}
+
 calc();
 </script>
 </body>
