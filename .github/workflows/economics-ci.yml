@@ -1,12 +1,15 @@
-name: AI Margin Invariant Gate
-on: [push, pull_request]
+name: AI Unit Economics CI
+on:
+  push:
+    branches: [main]
+  pull_request:
 jobs:
-  economics:
+  verify-economics:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Verify P50/P95 Unit Economics & Margin Target
-        run: python model/unit_economics.py
+      - name: Run Quality-Adjusted AI Unit Economics Tests
+        run: python -m unittest discover -s tests -v
