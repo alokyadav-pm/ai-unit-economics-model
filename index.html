@@ -38,11 +38,13 @@
 </style>
 </head>
 <body>
+<nav id="portfolio-nav" style="max-width:1100px;margin:12px auto 0;padding:8px 14px;background:#0f172a;border:1px solid #1e293b;border-radius:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:12px;"><a href="https://alokyadav-pm.github.io/agentic-payment-orchestration-control-plane/" style="padding:5px 10px;border-radius:6px;color:#cbd5e1;text-decoration:none;border:1px solid transparent;">RailPilot</a><a href="https://alokyadav-pm.github.io/ai-eval-gate-starter/" style="padding:5px 10px;border-radius:6px;color:#cbd5e1;text-decoration:none;border:1px solid transparent;">AI Eval Gate</a><a href="https://alokyadav-pm.github.io/ai-unit-economics-model/" style="padding:5px 10px;border-radius:6px;background:#1e3a8a;color:#f8fafc;font-weight:600;text-decoration:none;border:1px solid #3b82f6;">AI Unit Economics</a><a href="https://alokyadav-pm.github.io/mcp-agent-boundary-lab/" style="padding:5px 10px;border-radius:6px;color:#cbd5e1;text-decoration:none;border:1px solid transparent;">MCP Governance</a><a href="https://alokyadav-pm.github.io/banking-cyber-defence-control-centre/" style="padding:5px 10px;border-radius:6px;color:#cbd5e1;text-decoration:none;border:1px solid transparent;">Banking Cyber Defence</a><a href="https://alokyadav-pm.github.io/sdd-api-uat-blueprint/" style="padding:5px 10px;border-radius:6px;color:#cbd5e1;text-decoration:none;border:1px solid transparent;">SDD & UAT</a><a href="https://github.com/alokyadav-pm" target="_blank" rel="noopener" style="padding:5px 10px;border-radius:6px;color:#38bdf8;text-decoration:none;margin-left:auto;">GitHub Profile &#8599;</a></nav>
+
 <div class="wrap">
   <header>
     <div>
       <h1>AI Unit Economics Studio</h1>
-      <div class="sub">Quality-Adjusted Margin, Retry Amplification, Human Escalation Cost & Break-Even Pricing Simulator (v2.0.0)</div>
+      <div class="sub">Quality-Adjusted Margin, Retry Amplification, Human Escalation Cost & Break-Even Pricing Simulator (v2.2.0)</div>
     </div>
     <span id="gateBadge" class="pill ok">MARGIN GATE: HEALTHY (&gt;= 65%)</span>
   </header>
@@ -76,7 +78,7 @@
       <div class="kpis">
         <div class="kpi"><div class="lbl">Cost / Successful Task</div><div class="val" id="k-cst">$0.0271</div></div>
         <div class="kpi"><div class="lbl">Quality-Adjusted Margin</div><div class="val ok" id="k-margin">65.8%</div></div>
-        <div class="kpi"><div class="lbl">Human Escalation Share</div><div class="val" id="k-escshare">52%</div></div>
+        <div class="kpi"><div class="lbl">Human Review Share of Variable Costs</div><div class="val" id="k-escshare">52%</div></div>
         <div class="kpi"><div class="lbl">Break-Even Tasks / Mo</div><div class="val" id="k-be">16,000</div></div>
       </div>
 
@@ -94,7 +96,7 @@
 
 <footer id="deployment-provenance-footer" style="max-width:1100px;margin:24px auto 32px;padding:14px 18px;background:#0f172a;border:1px solid #1e293b;border-radius:10px;color:#94a3b8;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:12px;line-height:1.6;">
   <div style="display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:space-between;align-items:center;">
-    <div><strong style="color:#e2e8f0;">Release:</strong> v2.1.0 &middot; <strong style="color:#e2e8f0;">Updated:</strong> 2026-12-20</div>
+    <div><strong style="color:#e2e8f0;">Release:</strong> v2.2.0 &middot; <strong style="color:#e2e8f0;">Updated:</strong> 2026-12-20</div>
     <div><strong style="color:#e2e8f0;">Execution Mode:</strong> Client-Side Interactive Financial Model (CI Formula Parity Verified)</div>
     <div><strong style="color:#e2e8f0;">Dataset / Scope:</strong> Synthetic B2B AI SaaS & Enterprise Workflow Assumptions</div>
     <div style="display:flex;gap:14px;flex-wrap:wrap;">
@@ -131,7 +133,8 @@ function calc() {
   const hcost = +document.getElementById("hcost").value;
   const mode = document.getElementById("pricingMode").value;
 
-  document.getElementById("v-tasks").textContent = tasks.toLocaleString();
+  const loc = document.getElementById("curr").value === "INR" ? "en-IN" : "en-US";
+  document.getElementById("v-tasks").textContent = tasks.toLocaleString(loc);
   document.getElementById("v-price").textContent = "$" + price.toFixed(2);
   document.getElementById("v-call").textContent = "$" + callCost.toFixed(3);
   document.getElementById("v-succ").textContent = succ + "%";
@@ -146,7 +149,7 @@ function calc() {
   mEl.className = "val " + (r.margin >= 65 ? "ok" : r.margin >= 40 ? "warn" : "crit");
   const escShare = r.varCost > 0 ? Math.round((r.escCost / r.varCost) * 100) : 0;
   document.getElementById("k-escshare").textContent = escShare + "%";
-  document.getElementById("k-be").textContent = r.be ? r.be.toLocaleString() : "Unprofitable";
+  document.getElementById("k-be").textContent = r.be ? r.be.toLocaleString(loc) : "Unprofitable";
 
   const badge = document.getElementById("gateBadge");
   if (r.margin >= 65) { badge.className = "pill ok"; badge.textContent = "MARGIN GATE: HEALTHY (>= 65%)"; }
@@ -160,15 +163,18 @@ function calc() {
   document.getElementById("scenBody").innerHTML = scens.map(([name, s, e]) => {
     const x = runModel(tasks, price, callCost, s, retries, e, hcost, mode);
     const cls = x.margin >= 65 ? "ok" : x.margin >= 40 ? "warn" : "crit";
-    return `<tr><td><strong>${name}</strong></td><td>${s}%</td><td>${e}%</td><td>$${x.costPerSuccess.toFixed(4)}</td><td>$${Math.round(x.profit).toLocaleString()}</td><td class="${cls}"><strong>${x.margin.toFixed(1)}%</strong></td></tr>`;
+    const [sSym, sFx] = ({ USD: ["$", 1], EUR: ["€", 0.92], INR: ["₹", 84.0], GBP: ["£", 0.79] })[document.getElementById("curr").value]; return `<tr><td><strong>${name}</strong></td><td>${s}%</td><td>${e}%</td><td>${sSym}${(x.costPerSuccess*sFx).toFixed(4)}</td><td>${sSym}${Math.round(x.profit*sFx).toLocaleString(loc)}</td><td class="${cls}"><strong>${x.margin.toFixed(1)}%</strong></td></tr>`;
   }).join("");
 
   
   const fxMap = { USD: ["$", 1], EUR: ["€", 0.92], INR: ["₹", 84.0], GBP: ["£", 0.79] };
+  const currCode = document.getElementById("curr").value;
   const [sym, fx] = fxMap[document.getElementById("curr").value];
   const fixedPerTask = 1500 / tasks;
   document.getElementById("k-cst").textContent = sym + (r.costPerSuccess * fx).toFixed(4);
-  document.getElementById("formulaBox").innerHTML = `<strong>Exact Margin Formula (Reproducible):</strong><br/>Revenue (${sym}${(r.rev*fx).toLocaleString(undefined,{maximumFractionDigits:0})}) − Variable COGS [${sym}${(r.infCost*fx).toFixed(4)} inference + ${sym}${(r.escCost*fx).toFixed(4)} human escalation = ${sym}${(r.varCost*fx).toFixed(4)}/task] − Fixed Infra (${sym}${(1500*fx).toLocaleString(undefined,{maximumFractionDigits:0})}/mo = ${sym}${(fixedPerTask*fx).toFixed(4)}/task) = Gross Profit ${sym}${(r.profit*fx).toLocaleString(undefined,{maximumFractionDigits:0})} → <strong>${r.margin.toFixed(1)}% Gross Margin</strong> (vs. ${(100*(1 - r.costPerSuccess/price)).toFixed(1)}% variable contribution before fixed infra).`;
+  const attemptContrib = 100 * (1 - r.varCost / price);
+  const successContrib = 100 * (1 - r.costPerSuccess / price);
+  document.getElementById("formulaBox").innerHTML = `<strong>Exact Margin Formula (Reproducible):</strong><br/>Revenue (${sym}${(r.rev*fx).toLocaleString(loc,{maximumFractionDigits:0})}) − Variable COGS [${sym}${(r.infCost*fx).toFixed(4)} inference + ${sym}${(r.escCost*fx).toFixed(4)} human review = ${sym}${(r.varCost*fx).toFixed(4)}/attempt · ${sym}${(r.costPerSuccess*fx).toFixed(4)}/successful task] − Fixed Infra (${sym}${(1500*fx).toLocaleString(loc,{maximumFractionDigits:0})}/mo = ${sym}${(fixedPerTask*fx).toFixed(4)}/task) = Gross Profit ${sym}${(r.profit*fx).toLocaleString(loc,{maximumFractionDigits:0})}<br/>→ <strong>${r.margin.toFixed(2)}% Gross Margin (after fixed infra)</strong> · <strong>${attemptContrib.toFixed(2)}% Contribution Margin (per billable attempt)</strong> · <strong>${successContrib.toFixed(2)}% Quality-Adjusted Margin (per successful task)</strong>.`;
   document.getElementById("insight").innerHTML = `<strong>Executive Insight:</strong> Raw inference is <strong>$${r.infCost.toFixed(4)}/task</strong>, while human escalations add <strong>$${r.escCost.toFixed(4)}/task (${escShare}% of variable COGS)</strong>. ${r.margin < 65 ? "Reducing escalation rate or cascading to a higher-accuracy model will lift gross margin faster than cutting token price." : "Unit economics clear the 65% SaaS gross-margin floor."}`;
 }
 function loadPreset(p) {
